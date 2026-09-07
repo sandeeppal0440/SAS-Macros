@@ -1,0 +1,490 @@
+%let list = id name age date;
+%put &list.;
+
+data uber1(keep= &list.);
+set sasuser.admit;
+run;
+ 
+data uber2(keep=&list.);
+set sasuser.admit;
+run;
+
+data uber3(keep=&list.);
+set sasuser.admit;
+run;
+
+/*Now if we want to make macros for change currency*/
+%let x = 15;
+%put &x.;
+
+data a;
+set sasuser.admit;
+fare = fee*&x.;
+age_new = age*10;
+run;
+data b;
+set sasuser.admit;
+fare = fee*&x.;
+run;
+/*-------------------Customer attrition and retention-----------------------*/
+
+%let run_date = "04aug2026"d;
+%put &run_date.;
+
+%let last_3_month = %sysfunc(putn(%sysfunc(intnx(month, &run_date.,-3)), monyy5.));
+%let last_6_month = %sysfunc(putn(%sysfunc(intnx(month, &run_date.,-6)), monyy5.));
+%let last_9_month = %sysfunc(putn(%sysfunc(intnx(month, &run_date.,-9)),monyy5.));
+%let last_12_month = %sysfunc(putn(%sysfunc(intnx(month, &run_date.,-12)), monyy5.));
+%let last_21_month = %sysfunc(putn(%sysfunc(intnx(month, &run_date.,-21)), monyy5.));
+
+%put &last_3_month. &last_6_month. &last_9_month. &last_12_month. &last_21_month.;
+data uber_driver_&last_3_month.;
+set sasuser.admit;
+reporting_date=input("&last_3_month.", monyy5.);
+format reporting_date monyy5.;
+run;
+
+/*2.--------------------------Call Symput and call symputX------------------*/
+
+data _null_;
+call symput('myvalue', '25');
+run;
+%put value = &myvalue.;
+
+data _null_;
+call symput('last_3_month', put(intnx('month', &run_date., -3),monyy5.));
+run;
+%put month = &last_3_month;
+
+/*3. ------------------Parameterized_Macros--------------------------------*/
+
+%macro Uber(d=, l=);
+data &d.;
+set &l.;
+run;
+
+%mend;
+%uber(d= sandeep, l= sasuser.admit);
+%uber(d= sumit, l= sasuser.cars);
+%uber(d= hari, l= sasuser.body);
+%uber(d= riya, l= sasuser.airports);
+
+/*4.---------------DO LOOP MACRO----------------*/
+
+%macro uber();
+%do i = 1 %to 10;
+data a&i.;
+set sasuser.admit;
+run;
+%end;
+%mend;
+%uber();
+
+%macro even;
+
+    %do i=2 %to 10 %by 2;
+        %put value =&i;
+    %end;
+
+%mend;
+%even;
+/*4.---------------DO LOOP MACRO----------------*/
+
+%macro uber();
+%do i = 1 %to 10;
+data a&i.;
+set sasuser.admit;
+run;
+%end;
+%mend;
+%uber();
+
+proc datasets library = work kill;
+run;
+
+/*------------------EX____________*/
+%macro even;
+
+    %do i=2 %to 10 %by 2;
+        %put value =&i;
+    %end;
+
+%mend;
+%even;
+
+/*------------Ex-----------------------*/
+
+%macro uber_india(n=, l=);
+%do i = 2 %to &n. %by 2;
+data a&i.;
+set &l.;
+run;
+%end;
+%mend;
+%uber_india(n=10, l= sasuser.admit);
+
+/*5. ---------------Proc SQL into--------------------*/
+/**/
+/*Concept for this macro-------------------------*/
+
+%let x= temp;
+%let n=3;
+%let x3 = result;
+%let temp3= result2;
+
+%put &&x&n;
+%put &&&x&n;
+%put &temp3;
+
+/**/
+/*Ex-------------------*/
+
+%let city=country;
+%let country=India;
+
+%put &&city;
+/**/
+/*Ex-------------------*/
+
+%let i=2;
+
+%let value1=Apple;
+%let value2=Mango;
+%let value3=Orange;
+
+%put &&value&i;
+/**/
+/*Ex-----------------*/
+
+%let year=2025;
+
+%let sales2024=900;
+%let sales2025=1200;
+
+%put &&sales&year;
+/**/
+/*Ex-------------------------*/
+
+%let country1=India;
+%let country2=USA;
+%let country3=Canada;
+
+%macro demo;
+
+%do i=1 %to 3;
+
+    %put &&country&i;
+
+%end;
+
+%mend;
+
+%demo;
+/**/
+/*Ex-------------------------*/
+%let x=y;
+%let y=z;
+%let z=p;
+%let p=q;
+%let q=100;
+
+%put &x;
+%put &&x;
+%put &&&x;
+%put &&&&x;
+%put &&&&&x;
+
+/**/
+/*Ex-------------------------*/
+%let a=b;
+%let b=c;
+%let c=d;
+%let d=Hello;
+
+%put &a;
+%put &&a;
+%put &&&a;
+%put &&&&a;
+/**/
+/*--------------------------------Country sgregation from proc sql into using macro-----------------------*/
+
+data a;
+    input customer_ID country $ Sales;
+    datalines;
+1001 India 2500
+1002 USA 4200
+1003 Canada 3100
+1004 India 1800
+1005 Germany 5200
+1006 Australia 3900
+1007 UK 4700
+1008 India 6200
+1009 USA 2100
+1010 Canada 4300
+1011 Germany 3800
+1012 Australia 2900
+1013 UK 5100
+1014 France 2700
+1015 Japan 6000
+1016 India 3400
+1017 USA 4100
+1018 France 3600
+1019 Japan 2800
+1020 Germany 4500
+1021 Australia 3300
+1022 UK 2600
+1023 India 5500
+1024 Canada 4900
+1025 USA 3000
+1026 France 2400
+1027 Japan 6700
+1028 Germany 3100
+1029 Australia 4700
+1030 UK 3900
+;
+run;
+
+data _null_;
+call symput('mth', put(intnx('month', today(),-1), monname3.));
+call symput('year_name', put(intnx('month', today(), -1), monyy5.));
+run;
+%put &mth. &year_name.;
+
+proc sql;
+select distinct country
+into:ctry1 - :ctry8
+from a;
+quit;
+%put &ctry1;
+%put &ctry2;
+%put &ctry3;
+%put &ctry4;
+%put &ctry5;
+%put &ctry6;
+%put &ctry7;
+%put &ctry8;
+
+%macro uber();
+
+%do i=1 %to 8;
+data sales_&year_name._&&ctry&i..;
+set a;
+where country= "&&ctry&i.";
+run;
+
+proc export outfile = "C:\Documents and Settings\Administrator\Desktop\Macro's\sales_&year_name._&&ctry&i...csv"
+data = sales_&year_name._&&ctry&i..
+dbms=csv
+replace;
+
+proc export outfile = "C:\Documents and Settings\Administrator\Desktop\Macro's\uber_world.csv"
+data = a
+dbms=csv
+replace;
+
+%end;
+%mend;
+%uber();
+/**/
+/*Ex-------------------------*/
+data employee;
+input id name $ salary;
+datalines;
+101 John 50000
+102 Alice 60000
+103 David 55000
+;
+run;
+proc sql noprint;
+select name
+into: name1-:name999
+from employee;
+
+%let total=&sqlobs;
+quit;
+%macro print_names;
+
+%do i=1 %to &total;
+    %put Employee &i = &&name&i;
+%end;
+
+%mend;
+%print_names;
+/**/
+/*-------------%Global macro variable-----------------*/
+
+%global country;
+%let country = india;
+
+%macro test;
+%put country is = &country;
+%mend;
+%test;
+
+%put powerful country is: &country.;
+/**/
+/*----------------%local macro variable-----------------*/
+
+%macro test;
+    %local country;
+    %let country=India;
+
+    %put Inside macro: &country;
+%mend;
+%test;
+
+%put Outside macro: &country;
+/**/
+/*If you use %LET inside a macro, SAS does not always automatically create a local variable.*/
+/*SAS searches the symbol tables to determine where the variable should be stored.*/
+/*For example:*/
+
+%let country=USA;
+%macro test;
+    %let country=India;
+    %put Inside: &country;
+%mend;
+%test;
+%put Outside: &country;
+
+/*Why? Because country already existed in the global symbol table, so %LET modifies the existing global variable.*/
+/*BUT-----------------*/
+
+%let country=USA;
+
+%macro test;
+    %local country;
+    %let country=India;
+    %put Inside: &country;
+%mend;
+%test;
+
+%put Outside: &country;
+
+/*----------------1. MPRINT — Shows generated SAS code----------*/
+
+%let country=India;
+
+%macro test;
+    data result;
+        set sashelp.class;
+        where name="&country";
+    run;
+%mend;
+options mprint;
+%test;
+
+/*------------------2. SYMBOLGEN — Shows macro variable resolution----------------*/
+
+%let india = High;
+%macro test;
+
+data sumit1;
+set sasuser.admit;
+where upcase(actlevel) = upcase("&india");
+run;
+
+%mend;
+option symbolgen;
+%test;
+
+/*------------------3.MLOGIC — Shows macro execution----------------*/
+
+%let india = HIGH;
+%macro test;
+
+data sumit;
+set sasuser.admit;
+where actlevel = "&india";
+run;
+
+%mend;
+option mlogic;
+%test;
+
+/*--------------MISSING OPTION----------------------*/
+
+option missing = 0;
+data sumit;
+input name$ age;
+cards;
+hari 25
+ravi .
+ram 26
+sandeep .
+sahu .
+kavi 23
+siya 36
+;
+run;
+proc freq data= sumit;
+tables age;
+run;
+/**/
+/*-----------------COMPRESS Dataset Option----------------------*/
+
+data sales_raw;
+    length customer_name $50
+           city $30
+           product $30;
+
+    do i = 1 to 20;
+
+        customer_name = "Customer";
+        city = "Lucknow";
+        product = "Laptop";
+
+        amount = 50000;
+        quantity = 1;
+        discount = .;
+
+        output;
+    end;
+
+    drop i;
+run;
+option compress = yes;
+data sales_compressed;
+    set sales_raw;
+run;
+data sales_uncompressed(compress=no);
+    set sales_raw;
+run;
+proc contents data=sales_uncompressed;
+run;
+proc contents data=sales_compressed;
+run;
+
+/*---------------How to export many dataset together--------------*/
+
+data uber1;
+set sasuser.admit;
+run;
+data uber2;
+set sasuser.admit;
+keep id age name;
+run;
+data uber3;
+set sasuser.admit;
+where age>=45;
+run;
+
+%macro uber;
+
+%let path = C:\Documents and Settings\Administrator\Desktop\Macros;
+%let d1 = uber1;
+%let d2 = uber2;
+%let d3 = uber3;
+
+%do i = 1 %to 3;
+
+proc export outfile = "&path\&&d&i...xls"
+data = work.&&d&i..
+dbms = xls
+replace;
+run;
+
+%end;
+
+%mend;
+%uber;
